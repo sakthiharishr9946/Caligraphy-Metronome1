@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Calligraphy Metronome</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas" aria-label="Calligraphy Metronome game canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-pill">
+          <span class="hud-label">Level</span>
+          <span id="hud-level" class="hud-value">1 / 3</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Score</span>
+          <span id="hud-score" class="hud-value">0</span>
+        </div>
+        <div class="hud-pill">
+          <span class="hud-label">Time</span>
+          <span id="hud-time" class="hud-value">45.0s</span>
+        </div>
+      </div>
+
+      <div class="hud-meters">
+        <div class="meter-block" title="Scroll progress">
+          <span class="meter-label">Scroll</span>
+          <div class="meter-track">
+            <div id="hud-progress-fill" class="meter-fill meter-gold" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="meter-block" title="Inkwell pressure">
+          <span class="meter-label">Pressure</span>
+          <div class="meter-track">
+            <div id="hud-pressure-fill" class="meter-fill meter-ink" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-mute" class="icon-btn" type="button" aria-label="Toggle sound" title="Mute / Unmute (M)">
+          <span id="mute-icon">♪</span>
+        </button>
+        <button id="btn-pause" class="icon-btn" type="button" aria-label="Pause game" title="Pause (P)">
+          ❚❚
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Menu Overlay -->
+    <section id="overlay-menu" class="overlay">
+      <div class="card card-menu">
+        <div class="seal-mark" aria-hidden="true">韻</div>
+        <h1 class="title">Calligraphy Metronome</h1>
+        <p class="subtitle">
+          Ride the ruled scroll. Switch lanes, slide the pendulum weight into the
+          <strong>gold band</strong> to match each lane's tempo, dodge ink blots, and gather drops and wax seals.
+        </p>
+
+        <div class="legend">
+          <div class="legend-item"><kbd>←</kbd><kbd>→</kbd> <span>Slide pendulum weight</span></div>
+          <div class="legend-item"><kbd>↑</kbd><kbd>↓</kbd> <span>Switch lane</span></div>
+          <div class="legend-item"><kbd>P</kbd> <span>Pause</span></div>
+          <div class="legend-item"><kbd>M</kbd> <span>Mute audio</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-start" class="btn btn-primary" type="button">Begin Scroll</button>
+          <button id="btn-chapters" class="btn btn-secondary" type="button">Chapters</button>
+        </div>
+        <p id="menu-best" class="best-line">Best Score: 0</p>
+      </div>
+    </section>
+
+    <!-- Chapter Select Overlay -->
+    <section id="overlay-chapters" class="overlay hidden">
+      <div class="card card-wide">
+        <div class="seal-mark seal-small seal-gold" aria-hidden="true">章</div>
+        <h2 class="overlay-title">Chapter Select</h2>
+        <p class="subtitle">Choose an unlocked scroll. Stars and progress are saved locally.</p>
+        <div id="chapter-list" class="chapter-grid"></div>
+        <div class="btn-row">
+          <button id="btn-chapters-back" class="btn btn-ghost" type="button">Back to Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Novel Dialogue Overlay -->
+    <section id="overlay-dialogue" class="overlay overlay-dialogue hidden" role="dialog" aria-live="polite">
+      <div class="vn-stage">
+        <div class="vn-portraits" aria-hidden="true">
+          <div id="vn-speaker-badge" class="vn-portrait">
+            <span id="vn-portrait-char" class="vn-portrait-glyph">鈴</span>
+          </div>
+        </div>
+        <div class="vn-box">
+          <div class="vn-header">
+            <span id="vn-chapter-tag" class="vn-chapter-tag">Chapter 1</span>
+            <span id="vn-speaker" class="vn-speaker">Suzu</span>
+          </div>
+          <p id="vn-text" class="vn-text"></p>
+          <div class="vn-footer">
+            <span class="vn-hint"><kbd>Enter</kbd> / Click to advance · <kbd>S</kbd> to skip</span>
+            <div class="vn-actions">
+              <button id="btn-vn-skip" class="btn btn-ghost btn-sm" type="button">Skip (S)</button>
+              <button id="btn-vn-next" class="btn btn-primary btn-sm" type="button">Next ▸</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Briefing Card Overlay -->
+    <section id="overlay-briefing" class="overlay hidden">
+      <div class="card">
+        <div id="briefing-seal" class="seal-mark seal-small" aria-hidden="true">一</div>
+        <p id="briefing-chapter-num" class="briefing-kicker">Chapter 1 of 5</p>
+        <h2 id="briefing-title" class="overlay-title">First Stroke</h2>
+        <p id="briefing-summary" class="subtitle"></p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Lanes (BPM)</span>
+            <span id="briefing-bpms" class="stat-value stat-sm">78 / 108 / 138</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Time Limit</span>
+            <span id="briefing-time" class="stat-value">48s</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Distance</span>
+            <span id="briefing-dist" class="stat-value">4200</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-briefing-start" class="btn btn-primary" type="button">Start Scroll</button>
+          <button id="btn-briefing-chapters" class="btn btn-ghost" type="button">Chapters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="overlay-complete" class="overlay hidden">
+      <div class="card">
+        <div class="seal-mark seal-small seal-gold" aria-hidden="true">清</div>
+        <h2 id="complete-title" class="overlay-title">Scroll Complete</h2>
+        <div id="complete-stars" class="stars-row" aria-label="Star rating">
+          <span class="star">★</span>
+          <span class="star">★</span>
+          <span class="star">★</span>
+        </div>
+        <p id="complete-note" class="subtitle">Steady ink and balanced tempo.</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span id="lc-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Time Left</span>
+            <span id="lc-time" class="stat-value">0.0s</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Seals</span>
+            <span id="lc-seals" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-lc-next" class="btn btn-primary" type="button">Next Chapter</button>
+          <button id="btn-lc-retry" class="btn btn-secondary" type="button">Replay</button>
+          <button id="btn-lc-chapters" class="btn btn-ghost" type="button">Chapters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="overlay-pause" class="overlay hidden">
+      <div class="card">
+        <div class="seal-mark seal-small" aria-hidden="true">休</div>
+        <h2 class="overlay-title">Paused</h2>
+        <p class="subtitle">The ink rests. Resume whenever you are ready.</p>
+        <div class="btn-row">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart</button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="overlay-gameover" class="overlay hidden">
+      <div class="card">
+        <div class="seal-mark seal-small seal-dark" aria-hidden="true">墨</div>
+        <h2 class="overlay-title">Scroll Ruined</h2>
+        <p id="gameover-reason" class="subtitle">Pressure overflowed the inkwell.</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Score</span>
+            <span id="go-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Level</span>
+            <span id="go-level" class="stat-value">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Best</span>
+            <span id="go-best" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-retry" class="btn btn-primary" type="button">Try Again</button>
+          <button id="btn-go-menu" class="btn btn-ghost" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Overlay -->
+    <section id="overlay-victory" class="overlay hidden">
+      <div class="card">
+        <div class="seal-mark seal-small seal-gold" aria-hidden="true">完</div>
+        <h2 class="overlay-title">Master Calligrapher</h2>
+        <p class="subtitle">All three scrolls completed in steady rhythm.</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Final Score</span>
+            <span id="vic-score" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Seals</span>
+            <span id="vic-seals" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Best</span>
+            <span id="vic-best" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btn-play-again" class="btn btn-primary" type="button">Play Again</button>
+          <button id="btn-vic-menu" class="btn btn-ghost" type="button">Menu</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch Controls -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Touch controls">
+      <div class="touch-cluster">
+        <button id="touch-left" class="touch-btn" type="button" aria-label="Lower tempo">◀</button>
+        <button id="touch-right" class="touch-btn" type="button" aria-label="Raise tempo">▶</button>
+      </div>
+      <div class="touch-cluster touch-vertical">
+        <button id="touch-up" class="touch-btn" type="button" aria-label="Switch lane up">▲</button>
+        <button id="touch-down" class="touch-btn" type="button" aria-label="Switch lane down">▼</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
